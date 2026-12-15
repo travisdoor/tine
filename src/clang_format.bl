@@ -82,7 +82,12 @@ worker :: fn (job: *Job) s32 {
 		defer terminate_message(response);
 
 		executable :: get_clang_format_executable();
-		args       :: [_]string_view.{ tprint("--assume-filename=\"%\"", request.filepath) };
+		args: [1]string_view;
+		#if PLATFORM == .WINDOWS {
+			args[0] = tprint("--assume-filename=\"%\"", request.filepath);
+		} else {
+			args[0] = tprint("--assume-filename=%", request.filepath);
+		}
 		start_process(job, executable, args) catch {
 			if $.code == ERR_NOT_FOUND {
 				job_error(job, "clang-format: Cannot find '%' executable. Path to the executable must be included in your PATH environment variable.", executable);

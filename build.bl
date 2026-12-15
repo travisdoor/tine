@@ -121,6 +121,13 @@ create_macos_bundle :: fn () {
 		tprint("-s %/extra/zlib/macos", modules_dir),
 	);
 
+	// The compiler adds one rpath per library directory and dylibbundler rewrites all of them to the same
+	// '@executable_path/'; dyld refuses to load a binary with duplicate LC_RPATH, so keep only one.
+	exe_path :: tprint("%/Tine.app/Contents/MacOS/Tine", app_dir);
+	shell("sh", "-c", tprint("'while install_name_tool -delete_rpath @executable_path/ % 2>/dev/null; do :; done'", exe_path));
+	shell("install_name_tool", "-add_rpath", "@executable_path/", exe_path);
+	shell("codesign", "--force", "-s", "-", exe_path);
+
 	shell("chmod", "+x", tprint("%/Tine.app/Contents/MacOS/Tine", app_dir));
 	shell("ln", "-s", "/Applications", tprint("%/Applications", app_dir));
 
